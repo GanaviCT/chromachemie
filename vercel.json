@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "buildCommand": "cd chromachemie_agent_v2/frontend && npm install && npm run build",
+  "outputDirectory": "chromachemie_agent_v2/frontend/dist",
+  "framework": "vite",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}
