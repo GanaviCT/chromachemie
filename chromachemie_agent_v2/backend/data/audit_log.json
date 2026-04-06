@@ -1,0 +1,261 @@
+[
+  {
+    "timestamp": "2026-03-27T10:50:36.956521",
+    "po_number": "PO-LPL-2024-03847",
+    "filename": "\u2705 Good PO \u2014 Lupin (all pass)",
+    "overall_status": "APPROVED",
+    "pass_count": 26,
+    "fail_count": 0,
+    "failed_parameters": []
+  },
+  {
+    "timestamp": "2026-03-27T10:50:54.240964",
+    "po_number": "PO-SUN-2024-00291",
+    "filename": "\ud83d\udea9 Bad PO \u2014 Sun Pharma (4 failures)",
+    "overall_status": "FLAGGED",
+    "pass_count": 13,
+    "fail_count": 7,
+    "failed_parameters": [
+      "GST Number",
+      "Billing Address",
+      "Payment Terms",
+      "Currency",
+      "Item 1: Pack Size",
+      "Item 1: Pharmacopoeia",
+      "Item 1: Unit Price"
+    ]
+  },
+  {
+    "timestamp": "2026-03-27T11:41:19.887349",
+    "po_number": "PO-DEMO-001",
+    "filename": "Chromachemie_AI_PO_Validation_BRD.pdf",
+    "overall_status": "APPROVED",
+    "pass_count": 14,
+    "fail_count": 0,
+    "failed_parameters": []
+  },
+  {
+    "timestamp": "2026-03-27T11:58:16.271029",
+    "po_number": "PO-DEMO-001",
+    "filename": "Chromachemie_AI_PO_Validation_BRD.pdf",
+    "overall_status": "APPROVED",
+    "pass_count": 14,
+    "fail_count": 0,
+    "failed_parameters": []
+  },
+  {
+    "timestamp": "2026-03-27T13:24:44.254158",
+    "po_number": "PO-CPL-2024-07741",
+    "filename": "Cipla_Test_PO_3failures.pdf",
+    "overall_status": "APPROVED",
+    "pass_count": 20,
+    "fail_count": 0,
+    "failed_parameters": []
+  },
+  {
+    "timestamp": "2026-03-27T13:25:52.572123",
+    "po_number": "PO-CPL-2024-07741",
+    "filename": "Cipla_Test_PO_3failures.pdf",
+    "overall_status": "APPROVED",
+    "pass_count": 20,
+    "fail_count": 0,
+    "failed_parameters": []
+  },
+  {
+    "timestamp": "2026-03-27T13:30:10.586519",
+    "po_number": "PO-CPL-2024-07741",
+    "filename": "Cipla_Test_PO_3failures.pdf",
+    "overall_status": "APPROVED",
+    "pass_count": 20,
+    "fail_count": 0,
+    "failed_parameters": []
+  },
+  {
+    "timestamp": "2026-03-27T13:31:26.462448",
+    "po_number": "PO-CPL-2024-07741",
+    "filename": "Cipla_Test_PO_3failures.pdf",
+    "overall_status": "APPROVED",
+    "pass_count": 20,
+    "fail_count": 0,
+    "failed_parameters": []
+  },
+  {
+    "timestamp": "2026-03-27T13:33:28.192077",
+    "po_number": "PO-CPL-2024-07741",
+    "filename": "Cipla_Test_PO_3failures.pdf",
+    "overall_status": "APPROVED",
+    "pass_count": 20,
+    "fail_count": 0,
+    "failed_parameters": []
+  },
+  {
+    "timestamp": "2026-03-27T13:37:04.851565",
+    "po_number": "PO-CPL-2024-07741",
+    "filename": "Cipla_Test_PO_3failures1.pdf",
+    "overall_status": "APPROVED",
+    "pass_count": 20,
+    "fail_count": 0,
+    "failed_parameters": []
+  },
+  {
+    "timestamp": "2026-03-27T15:20:48.333511",
+    "po_number": "PO-SUN-2024-00291",
+    "filename": "SunPharma_REAL_3failures.pdf",
+    "overall_status": "FLAGGED",
+    "pass_count": 13,
+    "fail_count": 7,
+    "failed_parameters": [
+      "GST Number",
+      "Billing Address",
+      "Payment Terms",
+      "Currency",
+      "Item 1: Pack Size",
+      "Item 1: Pharmacopoeia",
+      "Item 1: Unit Price"
+    ]
+  },
+  {
+    "timestamp": "2026-03-27T15:50:08.438521",
+    "po_number": "PO-SUN-2024-00415",
+    "filename": "SunPharma_REAL_3failures.pdf",
+    "overall_status": "FLAGGED",
+    "pass_count": 8,
+    "fail_count": 5,
+    "failed_parameters": [
+      "Customer Identity",
+      "Billing Address",
+      "Shipping Address",
+      "Item 1: Pack Size",
+      "Item 1: Unit Price"
+    ]
+  },
+  {
+    "timestamp": "2026-03-27T16:02:48.164734",
+    "po_number": "PO-SUN-2024-00415",
+    "filename": "SunPharma_REAL_3failures.pdf",
+    "overall_status": "FLAGGED",
+    "pass_count": 10,
+    "fail_count": 6,
+    "failed_parameters": [
+      "Billing Address",
+      "Shipping Address",
+      "Payment Terms",
+      "Item 1: Pack Size",
+      "Item 1: Unit Price",
+      "Item 2: Pack Size"
+    ]
+  },
+  {
+    "timestamp": "2026-03-27T16:10:09.315607",
+    "po_number": "PO-LPL-2024-03847",
+    "filename": "\u2705 Good PO \u2014 Lupin (all pass)",
+    "overall_status": "APPROVED",
+    "pass_count": 26,
+    "fail_count": 0,
+    "failed_parameters": []
+  },
+  {
+    "timestamp": "2026-03-27T16:10:45.000103",
+    "po_number": "PO-SUN-2024-00291",
+    "filename": "\ud83d\udea9 Bad PO \u2014 Sun Pharma (4 failures)",
+    "overall_status": "FLAGGED",
+    "pass_count": 11,
+    "fail_count": 5,
+    "failed_parameters": [
+      "Customer Identity",
+      "Currency",
+      "Item 1: Pack Size",
+      "Item 1: Pharmacopoeia",
+      "Item 1: Unit Price"
+    ]
+  },
+  {
+    "timestamp": "2026-03-27T16:10:53.130926",
+    "po_number": "PO-CPL-2024-07741",
+    "filename": "\u26a0\ufe0f Mixed PO \u2014 Cipla (warnings)",
+    "overall_status": "APPROVED",
+    "pass_count": 20,
+    "fail_count": 0,
+    "failed_parameters": []
+  },
+  {
+    "timestamp": "2026-03-27T16:23:37.092215",
+    "po_number": "PO-SUN-2024-00415",
+    "filename": "SunPharma_REAL_3failures.pdf",
+    "overall_status": "FLAGGED",
+    "pass_count": 10,
+    "fail_count": 6,
+    "failed_parameters": [
+      "Billing Address",
+      "Shipping Address",
+      "Payment Terms",
+      "Item 1: Pack Size",
+      "Item 1: Unit Price",
+      "Item 2: Pack Size"
+    ]
+  },
+  {
+    "timestamp": "2026-03-27T16:24:36.955029",
+    "po_number": "PO-LPL-2024-03847",
+    "filename": "\u2705 Good PO \u2014 Lupin (all pass)",
+    "overall_status": "APPROVED",
+    "pass_count": 26,
+    "fail_count": 0,
+    "failed_parameters": []
+  },
+  {
+    "timestamp": "2026-03-27T16:24:42.998248",
+    "po_number": "PO-SUN-2024-00291",
+    "filename": "\ud83d\udea9 Bad PO \u2014 Sun Pharma (4 failures)",
+    "overall_status": "FLAGGED",
+    "pass_count": 11,
+    "fail_count": 5,
+    "failed_parameters": [
+      "Customer Identity",
+      "Currency",
+      "Item 1: Pack Size",
+      "Item 1: Pharmacopoeia",
+      "Item 1: Unit Price"
+    ]
+  },
+  {
+    "timestamp": "2026-03-27T16:25:24.511834",
+    "po_number": "PO-CPL-2024-07741",
+    "filename": "\u26a0\ufe0f Mixed PO \u2014 Cipla (warnings)",
+    "overall_status": "APPROVED",
+    "pass_count": 20,
+    "fail_count": 0,
+    "failed_parameters": []
+  },
+  {
+    "timestamp": "2026-03-30T11:14:23.000486",
+    "po_number": "PO-SUN-2024-00415",
+    "filename": "SunPharma_REAL_3failures.pdf",
+    "overall_status": "FLAGGED",
+    "pass_count": 10,
+    "fail_count": 6,
+    "failed_parameters": [
+      "Billing Address",
+      "Shipping Address",
+      "Payment Terms",
+      "Item 1: Pack Size",
+      "Item 1: Unit Price",
+      "Item 2: Pack Size"
+    ]
+  },
+  {
+    "timestamp": "2026-04-01T12:41:16.669770",
+    "po_number": "PO-SUN-2024-00415",
+    "filename": "SunPharma_REAL_3failures 1.pdf",
+    "overall_status": "FLAGGED",
+    "pass_count": 11,
+    "fail_count": 5,
+    "failed_parameters": [
+      "Billing Address",
+      "Shipping Address",
+      "Payment Terms",
+      "Item 1: Pack Size",
+      "Item 1: Unit Price"
+    ]
+  }
+]

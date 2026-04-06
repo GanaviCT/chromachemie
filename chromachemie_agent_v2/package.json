@@ -1,0 +1,16 @@
+{
+  "name": "chromachemie-agent-poc",
+  "version": "1.0.0",
+  "description": "AI-powered PO Validation & Procurement Dashboard POC",
+  "scripts": {
+    "install:all": "pip install -r backend/requirements.txt && cd frontend && npm install",
+    "backend": "export PYTHONPATH=$PYTHONPATH:. && ./venv/bin/python3.14 -m uvicorn backend.main:app --reload --host 0.0.0.0 --port 8000",
+    "frontend": "cd frontend && npm run dev",
+    "dev": "npx concurrently \"npm run backend\" \"npm run frontend\"",
+    "init-db": "export PYTHONPATH=$PYTHONPATH:. && ./venv/bin/python3.14 -m backend.database.init_db",
+    "ingest-data": "export PYTHONPATH=$PYTHONPATH:. && ./venv/bin/python3.14 backend/scripts/ingest_kaggle_data.py"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
