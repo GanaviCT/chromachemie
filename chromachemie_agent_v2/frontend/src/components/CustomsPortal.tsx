@@ -77,7 +77,7 @@ export function CustomsPortal() {
     <div className="space-y-8 animate-in fade-in duration-500 pb-20">
       <div className="flex flex-col gap-1">
         <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Customs Integrity Portal</h2>
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest opacity-60">Regulatory Architecture • V2.0</p>
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest opacity-60">Regulatory Architecture</p>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">

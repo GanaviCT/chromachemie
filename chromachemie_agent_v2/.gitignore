@@ -1,0 +1,6 @@
+
+# Uploaded PO files and batch folders
+backend/data/uploads/
+backend/data/*.db
+backend/data/audit_log.json
+

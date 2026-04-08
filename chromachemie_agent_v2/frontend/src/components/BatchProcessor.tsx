@@ -61,6 +61,8 @@ function BatchUploadView() {
   const [jobId, setJobId] = useState<string | null>(null);
   const [job, setJob] = useState<BatchJob | null>(null);
   const [polling, setPolling] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileDrop = (e: React.DragEvent) => {
@@ -76,14 +78,22 @@ function BatchUploadView() {
 
   const handleSubmit = async () => {
     if (files.length === 0) return;
-    const formData = new FormData();
-    files.forEach(f => formData.append('files', f));
-    const res = await axios.post(`${API}/batch-validate`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
-    setJobId(res.data.job_id);
-    setPolling(true);
-    setJob(res.data);
+    setSubmitting(true);
+    setSubmitError(null);
+    try {
+      const formData = new FormData();
+      files.forEach(f => formData.append('files', f));
+      const res = await axios.post(`${API}/batch-validate`, formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      setJobId(res.data.job_id);
+      setPolling(true);
+      setJob(res.data);
+    } catch (err: any) {
+      setSubmitError(err?.response?.data?.detail || 'Upload failed. Please check the backend is running.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   useEffect(() => {
@@ -233,12 +243,22 @@ function BatchUploadView() {
               </div>
             ))}
           </div>
-          <div className="p-6 border-t border-border/50">
+          <div className="p-6 border-t border-border/50 space-y-3">
+            {submitError && (
+              <div className="p-3 bg-rose-500/5 border border-rose-500/20 rounded-xl flex items-center gap-2">
+                <AlertCircle size={16} className="text-rose-500 flex-shrink-0" />
+                <p className="text-xs font-bold text-rose-600">{submitError}</p>
+              </div>
+            )}
             <button
               onClick={handleSubmit}
-              className="w-full py-4 bg-primary text-white rounded-xl font-bold text-sm flex items-center justify-center gap-3 hover:opacity-90 transition-opacity shadow-lg shadow-primary/20"
+              disabled={submitting}
+              className="w-full py-4 bg-primary text-white rounded-xl font-bold text-sm flex items-center justify-center gap-3 hover:opacity-90 transition-opacity shadow-lg shadow-primary/20 disabled:opacity-60"
             >
-              <Play size={18} /> Process {files.length} Files Now
+              {submitting
+                ? <><Loader2 size={18} className="animate-spin" /> Uploading &amp; queuing batch...</>
+                : <><Play size={18} /> Process {files.length} Files Now</>
+              }
             </button>
           </div>
         </div>

@@ -155,10 +155,10 @@ export function DashboardHome() {
                Node Health
             </h2>
             <div className="space-y-6 flex-1">
-              <StatusItem label="LLM Intelligence" status="Deep Learning V3" />
+              <StatusItem label="LLM Intelligence" status="Deep Learning" />
               <StatusItem label="Vision OCR Engine" status="Optimized Node" />
               <StatusItem label="ERP Connectivity" status="SECURE_ID: 9x21" />
-              <StatusItem label="Compliance Logic" status="V4.2 Protocol" />
+              <StatusItem label="Compliance Logic" status="Active Protocol" />
             </div>
             
             <div className="mt-10 p-6 brand-gradient-soft border border-primary/20 rounded-xl relative overflow-hidden group cursor-pointer hover:bg-primary/5 transition-all">
@@ -175,7 +175,7 @@ export function DashboardHome() {
           <div className="modern-card rounded-2xl p-6 relative overflow-hidden group items-center flex justify-center text-center">
              <div className="relative z-10">
                 <p className="text-muted-foreground text-[10px] uppercase font-bold tracking-[0.2em] mb-2">System Version</p>
-                <p className="text-foreground font-black text-2xl tracking-tighter italic">V2.0 ENTERPRISE DYNAMIC</p>
+                <p className="text-foreground font-black text-2xl tracking-tighter italic">ENTERPRISE DYNAMIC</p>
              </div>
              <div className="absolute inset-0 bg-primary/10 opacity-0 group-hover:opacity-100 transition-opacity"></div>
           </div>

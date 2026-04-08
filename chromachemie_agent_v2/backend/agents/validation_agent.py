@@ -69,10 +69,11 @@ def check_customer_identity(parsed_po):
 
     if customer:
         return _check("Customer Identity", "PASS", name or "GST matched",
-                      customer["full_name"], "Customer identified")
+                      customer["full_name"], "Customer identified in ERP")
 
-    return _check("Customer Identity", "WARNING", name, "Known customer",
-                  "Customer not found but allowed")
+    return _check("Customer Identity", "WARNING", name,
+                  "No match in ERP customer master",
+                  "Company name not found — verify bill-to details")
 
 
 def check_gst_number(parsed_po):
@@ -80,32 +81,35 @@ def check_gst_number(parsed_po):
     customer = _get_customer(parsed_po)
 
     if not gst:
-        return _check("GST Number", "WARNING", "—", "Expected",
-                      "Missing GST allowed")
+        return _check("GST Number", "WARNING", "Not found in PDF",
+                      customer.get("gst_number", "See ERP master") if customer else "See ERP master",
+                      "GST number missing from purchase order")
 
     if not customer:
-        return _check("GST Number", "WARNING", gst, "Unknown",
-                      "Customer unknown — skipping strict check")
+        return _check("GST Number", "WARNING", gst, "Not in ERP customer master",
+                      "GST provided but customer not found in system")
 
     expected = customer.get("gst_number", "")
     if gst.strip().upper() == expected.strip().upper():
         return _check("GST Number", "PASS", gst, expected, "Match")
 
     return _check("GST Number", "WARNING", gst, expected,
-                  "Mismatch but not critical")
+                  "GST on PO does not match ERP customer record")
 
 
 def check_address(field, extracted, approved_list):
     if not extracted:
-        return _check(field, "WARNING", "—", "Expected",
-                      f"{field} missing")
+        return _check(field, "WARNING", "Not found in PDF",
+                      approved_list[0] if approved_list else "See ERP master",
+                      f"{field} not present in the purchase order document")
 
     for addr in approved_list:
         if smart_match(extracted, addr):
             return _check(field, "PASS", extracted, addr, "Match")
 
     return _check(field, "WARNING", extracted,
-                  " | ".join(approved_list), "Approx match allowed")
+                  " | ".join(approved_list) if approved_list else "See ERP master",
+                  f"{field} on PO does not match any ERP-approved address")
 
 
 # ─── LINE ITEM CHECKS (FIXED) ───────────────────────────────────────

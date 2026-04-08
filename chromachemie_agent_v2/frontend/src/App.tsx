@@ -160,7 +160,7 @@ function App() {
               <h1 className="text-4xl font-black tracking-tighter text-transparent bg-clip-text bg-gradient-to-br from-white to-white/60 mb-2 drop-shadow-lg">CHROMA</h1>
               <div className="flex items-center gap-2">
                 <div className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.4em] text-primary">Agent Hub V2.0</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.4em] text-primary">Agent Hub</p>
               </div>
             </div>
             
@@ -217,7 +217,7 @@ function App() {
           {isSidebarOpen && (
             <div className="animate-in fade-in slide-in-from-left-2 duration-300">
               <h1 className="text-base font-bold text-white tracking-tight uppercase">Chroma</h1>
-              <p className="text-[10px] text-white/40 font-medium tracking-widest uppercase">Agent V2.0</p>
+              <p className="text-[10px] text-white/40 font-medium tracking-widest uppercase">Agent</p>
             </div>
           )}
         </div>

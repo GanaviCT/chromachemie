@@ -83,7 +83,7 @@ export function ValidatePO() {
     <div className="max-w-6xl mx-auto space-y-8 animate-in fade-in duration-500 pb-20">
       <div className="flex flex-col gap-1">
         <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Live PO Intel Agent</h2>
-        <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest opacity-60">Neural Extraction Engine • V2.0</p>
+        <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest opacity-60">Neural Extraction Engine</p>
       </div>
 
       <div className="modern-card p-10 rounded-2xl relative overflow-hidden group">
@@ -252,40 +252,93 @@ export function ValidatePO() {
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    {result.categories[activeTab].map((check: any, idx: number) => (
-                      <div key={idx} className={cn(
-                        "p-6 rounded-xl border transition-all duration-300",
-                        check.status === 'PASS' 
-                           ? "bg-emerald-500/[0.02] border-emerald-500/10 hover:border-emerald-500/30" 
-                           : check.status === 'FAIL' 
-                             ? "bg-rose-500/[0.02] border-rose-500/10 hover:border-rose-500/30"
-                             : "bg-amber-500/[0.02] border-amber-500/10 hover:border-amber-500/30"
-                      )}>
-                        <div className="flex items-center justify-between mb-4">
-                          <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground opacity-60">{check.parameter}</span>
-                          <span className={cn(
-                            "px-2 py-0.5 rounded-md text-[8px] font-bold tracking-widest uppercase",
-                            check.status === 'PASS' ? "bg-emerald-500 text-white" : "bg-rose-500 text-white"
-                          )}>{check.status}</span>
-                        </div>
-                        <p className="text-xs font-semibold text-muted-foreground mb-6 leading-relaxed line-clamp-2">{check.message}</p>
-                        
-                        <div className="grid grid-cols-2 gap-3 pt-4 border-t border-border/50">
-                          <div className="space-y-1 bg-background/50 p-2 rounded-lg border border-border/50">
-                            <p className="text-[7px] font-bold uppercase text-muted-foreground tracking-wider flex items-center gap-1">
-                              <FileSearch size={8} /> Extracted
-                            </p>
-                            <p className="text-[11px] font-bold text-foreground truncate">{check.extracted_value}</p>
+                    {result.categories[activeTab].map((check: any, idx: number) => {
+                      const isFail = check.status === 'FAIL';
+                      const isWarn = check.status === 'WARNING';
+                      const isPass = check.status === 'PASS';
+                      const isMismatch = !isPass && check.extracted_value !== '—' && check.expected_value !== '—' && check.extracted_value !== check.expected_value;
+
+                      return (
+                        <div key={idx} className={cn(
+                          "p-5 rounded-xl border transition-all duration-300",
+                          isPass
+                            ? "bg-emerald-500/[0.02] border-emerald-500/10 hover:border-emerald-500/30"
+                            : isFail
+                              ? "bg-rose-500/[0.04] border-rose-500/20 hover:border-rose-500/40"
+                              : "bg-amber-500/[0.04] border-amber-500/15 hover:border-amber-500/30"
+                        )}>
+                          {/* Header row */}
+                          <div className="flex items-center justify-between mb-3">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground opacity-70">{check.parameter}</span>
+                            <span className={cn(
+                              "px-2 py-0.5 rounded-md text-[8px] font-bold tracking-widest uppercase",
+                              isPass ? "bg-emerald-500 text-white"
+                              : isFail ? "bg-rose-500 text-white"
+                              : "bg-amber-500 text-white"
+                            )}>{check.status}</span>
                           </div>
-                          <div className="space-y-1 bg-background/50 p-2 rounded-lg border border-border/50">
-                            <p className="text-[7px] font-bold uppercase text-muted-foreground tracking-wider flex items-center gap-1">
-                              <Database size={8} /> Expected
+
+                          {/* Mismatch explanation block */}
+                          {isMismatch ? (
+                            <div className="space-y-2 mb-3">
+                              {/* What was found in the PDF */}
+                              <div className={cn(
+                                "flex items-start gap-2 p-2.5 rounded-lg border",
+                                isFail ? "bg-rose-500/5 border-rose-500/20" : "bg-amber-500/5 border-amber-500/15"
+                              )}>
+                                <div className="flex-shrink-0 mt-0.5">
+                                  <FileSearch size={12} className={isFail ? "text-rose-500" : "text-amber-500"} />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className={cn("text-[8px] font-bold uppercase tracking-widest mb-0.5", isFail ? "text-rose-500" : "text-amber-600")}>Found in PDF</p>
+                                  <p className="text-xs font-bold text-foreground break-words">{check.extracted_value}</p>
+                                </div>
+                              </div>
+                              {/* What the ERP expects */}
+                              <div className="flex items-start gap-2 p-2.5 rounded-lg bg-emerald-500/5 border border-emerald-500/20">
+                                <div className="flex-shrink-0 mt-0.5">
+                                  <Database size={12} className="text-emerald-600" />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className="text-[8px] font-bold uppercase tracking-widest text-emerald-600 mb-0.5">ERP Expects</p>
+                                  <p className="text-xs font-bold text-foreground break-words">{check.expected_value}</p>
+                                </div>
+                              </div>
+                              {/* Reason why it failed */}
+                              {check.message && (
+                                <p className={cn(
+                                  "text-[9px] font-semibold px-2 py-1.5 rounded-lg",
+                                  isFail ? "bg-rose-500/5 text-rose-600" : "bg-amber-500/5 text-amber-700 dark:text-amber-400"
+                                )}>⚠ {check.message}</p>
+                              )}
+                            </div>
+                          ) : (
+                            /* Normal (pass or no value to compare) layout */
+                            <div className="grid grid-cols-2 gap-3 pt-3 border-t border-border/50">
+                              <div className="space-y-1 bg-background/50 p-2 rounded-lg border border-border/50">
+                                <p className="text-[7px] font-bold uppercase text-muted-foreground tracking-wider flex items-center gap-1">
+                                  <FileSearch size={8} /> Found in PDF
+                                </p>
+                                <p className="text-[11px] font-bold text-foreground truncate">{check.extracted_value}</p>
+                              </div>
+                              <div className="space-y-1 bg-background/50 p-2 rounded-lg border border-border/50">
+                                <p className="text-[7px] font-bold uppercase text-muted-foreground tracking-wider flex items-center gap-1">
+                                  <Database size={8} /> ERP Expects
+                                </p>
+                                <p className="text-[11px] font-bold text-foreground truncate">{check.expected_value}</p>
+                              </div>
+                            </div>
+                          )}
+
+                          {/* Pass confirmation */}
+                          {isPass && (
+                            <p className="text-[9px] font-semibold text-emerald-600 mt-2 flex items-center gap-1">
+                              <CheckCircle2 size={10} /> Values match — cleared
                             </p>
-                            <p className="text-[11px] font-bold text-foreground truncate">{check.expected_value}</p>
-                          </div>
+                          )}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               ) : (

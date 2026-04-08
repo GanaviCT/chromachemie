@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { getAuditLogs } from '../api';
-import { 
-  FileText, CheckCircle2, AlertCircle, 
-  Search, Filter, Calendar, Building, DollarSign,
-  Loader2, BadgeAlert, ShieldCheck, Download
+import {
+  FileText, CheckCircle2, AlertCircle,
+  Search, Filter, Calendar, Building,
+  Loader2, BadgeAlert, ShieldCheck, ExternalLink, FileBarChart2
 } from 'lucide-react';
 import { cn } from '../utils';
 import { useAppContext } from '../context/AppContext';
@@ -21,13 +21,10 @@ export function AuditLogs() {
   const fetchLogs = async () => {
     try {
       setLoading(true);
-      // Backend handles org filtering if we pass query params, or we filter locally for POC.
-      // Let's assume we filter locally for the POC unless we updated the backend.
       const data = await getAuditLogs();
       if (selectedOrg === 'Global') {
         setLogs(data);
       } else {
-        // Simple mock filtering based on org name presence
         setLogs(data.filter((log: any) => log.organization_name?.includes(selectedOrg) || selectedOrg.includes('Global')));
       }
     } catch (error) {
@@ -37,7 +34,49 @@ export function AuditLogs() {
     }
   };
 
-  const filteredLogs = logs.filter(log => 
+  const openPDF = async (filename: string) => {
+    try {
+      // Encode filename to handle spaces and special characters
+      const encoded = encodeURIComponent(filename);
+      const url = `http://localhost:8000/api/download/${encoded}`;
+      // Fetch as blob and open inline in a new tab
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('File not found');
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      const tab = window.open(blobUrl, '_blank');
+      if (!tab) {
+        // Fallback: direct link if popup blocked
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = filename;
+        a.click();
+      }
+    } catch (err) {
+      alert(`Could not open PDF: ${filename}\nThe file may not have been stored on the server.`);
+    }
+  };
+
+  const openComplianceReport = async (logId: number, poNumber: string) => {
+    try {
+      const url = `http://localhost:8000/api/compliance-report/${logId}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('Failed to generate report');
+      const blob = await res.blob();
+      const blobUrl = URL.createObjectURL(new Blob([blob], { type: 'application/pdf' }));
+      const tab = window.open(blobUrl, '_blank');
+      if (!tab) {
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = `compliance_report_${poNumber}.pdf`;
+        a.click();
+      }
+    } catch (err) {
+      alert('Could not generate compliance report. Please try again.');
+    }
+  };
+
+  const filteredLogs = logs.filter(log =>
     log.po_number?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     log.organization_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     log.filename?.toLowerCase().includes(searchTerm.toLowerCase())
@@ -91,7 +130,7 @@ export function AuditLogs() {
                 <th className="p-4 text-[10px] font-bold uppercase tracking-wider text-muted-foreground text-center">Extraction Score</th>
                 <th className="p-4 text-[10px] font-bold uppercase tracking-wider text-muted-foreground text-center">Status</th>
                 <th className="p-4 text-[10px] font-bold uppercase tracking-wider text-muted-foreground text-right">Value</th>
-                <th className="p-4 text-[10px] font-bold uppercase tracking-wider text-muted-foreground text-right">Document</th>
+                <th className="p-4 text-[10px] font-bold uppercase tracking-wider text-muted-foreground text-right">Documents</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border/50">
@@ -178,16 +217,24 @@ export function AuditLogs() {
                       </span>
                     </td>
                     <td className="p-4 text-right">
-                      {log.filename && (
-                        <a 
-                          href={`http://localhost:8000/api/download/${log.filename}`} 
-                          target="_blank" 
-                          rel="noreferrer"
-                          className="inline-flex items-center gap-2 px-3 py-1.5 bg-primary/10 text-primary hover:bg-primary/20 rounded-lg text-xs font-bold transition-colors"
+                      <div className="flex items-center justify-end gap-2">
+                        {log.filename ? (
+                          <button
+                            onClick={() => openPDF(log.filename)}
+                            title="Open original uploaded PO"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-muted/40 hover:bg-muted border border-border/50 rounded-lg text-[10px] font-bold transition-all text-muted-foreground hover:text-foreground"
+                          >
+                            <ExternalLink size={11} /> Source PO
+                          </button>
+                        ) : null}
+                        <button
+                          onClick={() => openComplianceReport(log.id, log.po_number)}
+                          title="Generate AI Compliance Report with full validation breakdown"
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-primary/10 text-primary hover:bg-primary hover:text-white rounded-lg text-[10px] font-bold transition-all border border-primary/20"
                         >
-                          <Download size={14} /> Download
-                        </a>
-                      )}
+                          <FileBarChart2 size={11} /> Compliance Report
+                        </button>
+                      </div>
                     </td>
                   </tr>
                   {log.overall_status === 'FLAGGED' && log.failed_parameters && log.failed_parameters.length > 0 && (
