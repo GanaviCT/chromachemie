@@ -3,12 +3,15 @@ import {
   Upload, FileText, CheckCircle2, AlertCircle, Loader2, 
   ClipboardCheck, ArrowRight, ShieldCheck, Database, 
   Activity, BarChart3, Settings2, Globe2, Briefcase, Zap, 
-  LayoutDashboard, ScanSearch, FileSearch, Fingerprint
+  LayoutDashboard, ScanSearch, FileSearch, Fingerprint, MessageSquarePlus, Send
 } from 'lucide-react';
 import { validatePO } from '../api';
 import { cn } from '../utils';
+import axios from 'axios';
 
 import { useAppContext } from '../context/AppContext';
+
+const API = 'http://localhost:8000/api';
 
 export function ValidatePO() {
   const { 
@@ -21,6 +24,12 @@ export function ValidatePO() {
     showAdvanced, setShowAdvanced 
   } = useAppContext();
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [feedbackParam, setFeedbackParam] = useState('');
+  const [feedbackOriginal, setFeedbackOriginal] = useState('');
+  const [feedbackCorrect, setFeedbackCorrect] = useState('');
+  const [feedbackSent, setFeedbackSent] = useState(false);
+  const [feedbackSending, setFeedbackSending] = useState(false);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const selectedFile = e.target.files?.[0];
@@ -30,6 +39,8 @@ export function ValidatePO() {
     setLoading(true);
     setResult(null);
     setError(null);
+    setShowFeedback(false);
+    setFeedbackSent(false);
     
     setStep(1); 
     await new Promise(r => setTimeout(r, 400));
@@ -50,6 +61,22 @@ export function ValidatePO() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleFeedbackSubmit = async () => {
+    if (!result || !feedbackParam || !feedbackCorrect) return;
+    setFeedbackSending(true);
+    try {
+      await axios.post(`${API}/feedback`, {
+        po_number: result.po_number,
+        parameter: feedbackParam,
+        original_extracted: feedbackOriginal,
+        correct_value: feedbackCorrect,
+        corrected_by: 'Audit Team',
+      });
+      setFeedbackSent(true);
+      setShowFeedback(false);
+    } catch { } finally { setFeedbackSending(false); }
   };
 
   return (
@@ -341,6 +368,59 @@ export function ValidatePO() {
                        <p className="text-xl font-bold">{result.overall_status === 'APPROVED' ? "CLEARED" : "HOLD"}</p>
                     </div>
                  </div>
+              </div>
+
+              {/* Self-Learning Feedback Section */}
+              <div className="modern-card p-6 rounded-2xl border-dashed border-2 border-primary/20">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <MessageSquarePlus size={18} className="text-primary" />
+                    <div>
+                      <h5 className="font-bold text-sm tracking-tight">Submit Correction — Self-Learning (BR-CC-11)</h5>
+                      <p className="text-[10px] text-muted-foreground opacity-60 mt-0.5">Found an incorrect extraction? Correct it to train the AI model.</p>
+                    </div>
+                  </div>
+                  {feedbackSent ? (
+                    <span className="px-3 py-1 bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 rounded-lg text-[10px] font-bold uppercase tracking-widest">Saved to Training Dataset ✓</span>
+                  ) : (
+                    <button onClick={() => setShowFeedback(!showFeedback)} className="px-4 py-2 bg-primary/10 text-primary border border-primary/20 rounded-lg text-[10px] font-bold uppercase tracking-widest hover:bg-primary hover:text-white transition-all">
+                      {showFeedback ? 'Cancel' : 'Submit Correction'}
+                    </button>
+                  )}
+                </div>
+
+                {showFeedback && (
+                  <div className="mt-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground opacity-60">Parameter Name</label>
+                      <input value={feedbackParam} onChange={e => setFeedbackParam(e.target.value)}
+                        placeholder="e.g. GST Number, Unit Price..."
+                        className="w-full p-3 bg-muted/20 border border-border/50 rounded-xl text-xs font-medium text-foreground outline-none focus:border-primary/30 placeholder:text-muted-foreground"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground opacity-60">AI Extracted (Wrong)</label>
+                      <input value={feedbackOriginal} onChange={e => setFeedbackOriginal(e.target.value)}
+                        placeholder="What the AI extracted..."
+                        className="w-full p-3 bg-rose-500/5 border border-rose-500/20 rounded-xl text-xs font-medium text-foreground outline-none focus:border-rose-500/40 placeholder:text-muted-foreground"
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      <label className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground opacity-60">Correct Value</label>
+                      <input value={feedbackCorrect} onChange={e => setFeedbackCorrect(e.target.value)}
+                        placeholder="The correct value..."
+                        className="w-full p-3 bg-emerald-500/5 border border-emerald-500/20 rounded-xl text-xs font-medium text-foreground outline-none focus:border-emerald-500/40 placeholder:text-muted-foreground"
+                      />
+                    </div>
+                    <div className="md:col-span-3 flex justify-end">
+                      <button onClick={handleFeedbackSubmit} disabled={feedbackSending || !feedbackParam || !feedbackCorrect}
+                        className="px-6 py-3 bg-primary text-white rounded-xl font-bold text-xs uppercase tracking-widest flex items-center gap-2 hover:opacity-90 transition-opacity disabled:opacity-40">
+                        {feedbackSending ? <Loader2 size={14} className="animate-spin" /> : <Send size={14} />}
+                        Save to Training Dataset
+                      </button>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
           </div>

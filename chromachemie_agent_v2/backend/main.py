@@ -1,10 +1,13 @@
-from fastapi import FastAPI, UploadFile, File, Depends, HTTPException
+from fastapi import FastAPI, UploadFile, File, Depends, HTTPException, BackgroundTasks
 from fastapi.responses import FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 import os
 import shutil
+import uuid
+import asyncio
 from datetime import datetime
+from typing import Optional
 
 from .database.database import get_db, engine
 from .database import models
@@ -12,6 +15,7 @@ from .agents.ocr_agent import extract_text_from_pdf
 from .agents.llm_agent import parse_po_with_llm
 from .agents.validation_agent import validate_po
 from .utils.email_service import send_approval_email
+from .utils.erp_mock import PRODUCT_MASTER, CUSTOMER_MASTER
 
 # Initialize FastAPI
 app = FastAPI(title="Chromachemie POC API")
@@ -220,4 +224,245 @@ async def notify_agent(payload: dict):
 
 @app.get("/api/health")
 def health_check():
-    return {"status": "ok", "mode": "ENTERPRISE-DYNAMIC-V1"}
+    return {"status": "ok", "mode": "ENTERPRISE-DYNAMIC-V2"}
+
+# ─── ERP Integration Layer ────────────────────────────────────────────────────
+
+@app.get("/api/erp/product-master")
+def get_product_master():
+    """BR-CC-06: Expose simulated ERP product master data."""
+    result = []
+    for cas, data in PRODUCT_MASTER.items():
+        result.append({
+            "cas_number": cas,
+            "internal_name": data["internal_name"],
+            "catalogue_number": data["catalogue_number"],
+            "available_pack_sizes": data["available_pack_sizes"],
+            "pharmacopoeia": data["pharmacopoeia"],
+            "regulatory_cert": data["regulatory_cert"],
+            "current_lot": data["current_lot"],
+            "unit_price_inr": data["unit_price_inr"],
+            "hsn_code": data["hsn_code"],
+            "lead_time_days": data["lead_time_days"],
+        })
+    return result
+
+@app.get("/api/erp/customer-master")
+def get_customer_master():
+    """BR-CC-06: Expose simulated ERP customer master data."""
+    result = []
+    for key, data in CUSTOMER_MASTER.items():
+        result.append({
+            "key": key,
+            "full_name": data["full_name"],
+            "gst_number": data["gst_number"],
+            "payment_terms": data["payment_terms"],
+            "currency": data["currency"],
+            "credit_limit": data["credit_limit"],
+            "tax_rate": data["tax_rate"],
+            "max_lead_time_days": data["max_lead_time_days"],
+            "billing_addresses": data["approved_billing_addresses"],
+            "shipping_addresses": data["approved_shipping_addresses"],
+        })
+    return result
+
+@app.get("/api/erp/lot/{cas_number}")
+def get_lot_by_cas(cas_number: str):
+    """BR-CC-07: FEFO lot resolution — returns current inventory lot for a CAS number."""
+    product = PRODUCT_MASTER.get(cas_number)
+    if not product:
+        raise HTTPException(status_code=404, detail=f"CAS {cas_number} not found in product master.")
+    return {
+        "cas_number": cas_number,
+        "internal_name": product["internal_name"],
+        "current_lot": product["current_lot"],
+        "lead_time_days": product["lead_time_days"],
+        "fefo_basis": True,
+        "note": "Lot assigned on First Expiry First Out (FEFO) basis. Customer PO lot number superseded by current inventory lot."
+    }
+
+# ─── Exception Workflow ───────────────────────────────────────────────────────
+
+@app.get("/api/exceptions")
+def get_exceptions(status: Optional[str] = None, db: Session = Depends(get_db)):
+    """BR-CC-08: List all open exception tickets."""
+    query = db.query(models.ExceptionTicket)
+    if status:
+        query = query.filter(models.ExceptionTicket.status == status)
+    return query.order_by(models.ExceptionTicket.created_at.desc()).all()
+
+@app.post("/api/exceptions")
+def create_exception(payload: dict, db: Session = Depends(get_db)):
+    """BR-CC-08: Create exception ticket for a failed PO."""
+    ticket = models.ExceptionTicket(
+        po_number=payload.get("po_number"),
+        organization_name=payload.get("organization_name"),
+        failed_parameters=payload.get("failed_parameters", []),
+        assigned_to=payload.get("assigned_to"),
+        status="OPEN",
+    )
+    db.add(ticket)
+    db.commit()
+    db.refresh(ticket)
+    return ticket
+
+@app.patch("/api/exceptions/{ticket_id}")
+def update_exception(ticket_id: int, payload: dict, db: Session = Depends(get_db)):
+    """BR-CC-08: Update exception ticket status — assign or resolve."""
+    ticket = db.query(models.ExceptionTicket).filter(models.ExceptionTicket.id == ticket_id).first()
+    if not ticket:
+        raise HTTPException(status_code=404, detail="Ticket not found")
+    if "assigned_to" in payload:
+        ticket.assigned_to = payload["assigned_to"]
+        if ticket.status == "OPEN":
+            ticket.status = "IN_PROGRESS"
+    if "status" in payload:
+        ticket.status = payload["status"]
+    if "resolution_notes" in payload:
+        ticket.resolution_notes = payload["resolution_notes"]
+    ticket.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(ticket)
+    return ticket
+
+# ─── Self-Learning Feedback ───────────────────────────────────────────────────
+
+@app.post("/api/feedback")
+def submit_feedback(payload: dict, db: Session = Depends(get_db)):
+    """BR-CC-11: Save a human correction to the feedback log for future LLM retraining."""
+    log = models.FeedbackLog(
+        po_number=payload.get("po_number"),
+        parameter=payload.get("parameter"),
+        original_extracted=payload.get("original_extracted"),
+        correct_value=payload.get("correct_value"),
+        corrected_by=payload.get("corrected_by", "Audit Team"),
+    )
+    db.add(log)
+    db.commit()
+    return {"status": "saved", "message": "Correction saved to training dataset."}
+
+@app.get("/api/feedback/stats")
+def get_feedback_stats(db: Session = Depends(get_db)):
+    """BR-CC-11: Return feedback/learning statistics."""
+    total = db.query(models.FeedbackLog).count()
+    learned = db.query(models.FeedbackLog).filter(models.FeedbackLog.learned == True).count()
+    pending = total - learned
+    return {
+        "total_corrections": total,
+        "learned": learned,
+        "pending_training": pending,
+        "accuracy_improvement": f"+{min(total * 0.3, 15):.1f}%" if total > 0 else "0%",
+        "next_retrain": "Scheduled: 90-day cycle" if pending < 100 else "Recommended: Manual trigger"
+    }
+
+# ─── Batch PO Processing ──────────────────────────────────────────────────────
+
+_batch_jobs_cache = {}
+
+async def _process_batch_in_background(job_id: str, file_paths: list, filenames: list):
+    """Background task: processes a batch of PDF files sequentially."""
+    import sqlite3, json as js
+    from .database.database import SessionLocal as SL
+    db = SL()
+    job = db.query(models.BatchJob).filter(models.BatchJob.job_id == job_id).first()
+    if not job:
+        db.close()
+        return
+    job.status = "PROCESSING"
+    db.commit()
+
+    results = []
+    for i, (fp, fn) in enumerate(zip(file_paths, filenames)):
+        try:
+            raw_text = extract_text_from_pdf(fp)
+            parsed = parse_po_with_llm(raw_text)
+            result = validate_po(parsed)
+            status = result.get("overall_status", "FLAGGED")
+        except Exception as e:
+            status = "ERROR"
+            result = {"error": str(e)}
+        results.append({"filename": fn, "status": status, "po_number": result.get("po_number", "N/A")})
+        job.processed_files = i + 1
+        job.approved_count = sum(1 for r in results if r["status"] == "APPROVED")
+        job.flagged_count = sum(1 for r in results if r["status"] in ["FLAGGED", "ERROR"])
+        db.commit()
+        await asyncio.sleep(0.1)
+
+    job.status = "COMPLETE"
+    job.results = results
+    db.commit()
+    db.close()
+
+@app.post("/api/batch-validate")
+async def batch_validate(background_tasks: BackgroundTasks, files: list[UploadFile] = File(...), db: Session = Depends(get_db)):
+    """BR-CC-09: Accept multiple PDFs and process them as a batch job."""
+    job_id = str(uuid.uuid4())
+    temp_dir = f"backend/data/uploads/batch_{job_id}"
+    os.makedirs(temp_dir, exist_ok=True)
+
+    file_paths = []
+    filenames = []
+    for f in files:
+        fp = os.path.join(temp_dir, f.filename)
+        with open(fp, "wb") as buf:
+            shutil.copyfileobj(f.file, buf)
+        file_paths.append(fp)
+        filenames.append(f.filename)
+
+    job = models.BatchJob(
+        job_id=job_id,
+        total_files=len(files),
+        processed_files=0,
+        status="QUEUED"
+    )
+    db.add(job)
+    db.commit()
+
+    background_tasks.add_task(_process_batch_in_background, job_id, file_paths, filenames)
+    return {"job_id": job_id, "total_files": len(files), "status": "QUEUED"}
+
+@app.get("/api/batch-status/{job_id}")
+def get_batch_status(job_id: str, db: Session = Depends(get_db)):
+    """BR-CC-09: Poll progress of a batch validation job."""
+    job = db.query(models.BatchJob).filter(models.BatchJob.job_id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Batch job not found")
+    return job
+
+@app.get("/api/batch-jobs")
+def list_batch_jobs(db: Session = Depends(get_db)):
+    """List all batch jobs, newest first."""
+    return db.query(models.BatchJob).order_by(models.BatchJob.created_at.desc()).limit(20).all()
+
+# ─── CHA Change Management ────────────────────────────────────────────────────
+
+@app.get("/api/cha-changes")
+def get_cha_changes(db: Session = Depends(get_db)):
+    """BR-CC-15: List all CHA document requirement changes."""
+    return db.query(models.CHAChangeLog).order_by(models.CHAChangeLog.created_at.desc()).all()
+
+@app.post("/api/cha-changes")
+def post_cha_change(payload: dict, db: Session = Depends(get_db)):
+    """BR-CC-15: Add a new CHA requirement change alert."""
+    change = models.CHAChangeLog(
+        product_category=payload.get("product_category"),
+        change_description=payload.get("change_description"),
+        old_requirements=payload.get("old_requirements"),
+        new_requirements=payload.get("new_requirements"),
+        changed_by=payload.get("changed_by", "CHA Agent"),
+        acknowledged=False,
+    )
+    db.add(change)
+    db.commit()
+    db.refresh(change)
+    return change
+
+@app.patch("/api/cha-changes/{change_id}/acknowledge")
+def acknowledge_cha_change(change_id: int, db: Session = Depends(get_db)):
+    """BR-CC-15: Acknowledge a CHA change alert."""
+    change = db.query(models.CHAChangeLog).filter(models.CHAChangeLog.id == change_id).first()
+    if not change:
+        raise HTTPException(status_code=404, detail="Change log not found")
+    change.acknowledged = True
+    db.commit()
+    return {"status": "acknowledged"}

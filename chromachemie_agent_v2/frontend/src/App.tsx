@@ -28,9 +28,12 @@ import { CustomsPortal } from './components/CustomsPortal';
 import { CASRegistry } from './components/CASRegistry';
 import { ProcurementHub } from './components/ProcurementHub';
 import { AuditLogs } from './components/AuditLogs';
+import { BatchProcessor } from './components/BatchProcessor';
+import { ExceptionWorkflow } from './components/ExceptionWorkflow';
+import { ERPPanel } from './components/ERPPanel';
 import { useAppContext } from './context/AppContext';
 
-type Page = 'dashboard' | 'validate' | 'customs' | 'cas' | 'procurement' | 'audit';
+type Page = 'dashboard' | 'validate' | 'customs' | 'cas' | 'procurement' | 'audit' | 'batch' | 'exceptions' | 'erp';
 
 function App() {
   const { selectedOrg, setSelectedOrg, userRole, setUserRole } = useAppContext();
@@ -120,10 +123,13 @@ function App() {
   const menuItems = [
     { id: 'dashboard', label: 'Home Intelligence', icon: LayoutDashboard },
     { id: 'validate', label: 'Extraction Node', icon: ClipboardCheck },
+    { id: 'batch', label: 'Batch Engine', icon: Layout },
     { id: 'audit', label: 'Audit Logs', icon: FileText },
+    { id: 'exceptions', label: 'Exception Desk', icon: BookOpen },
     { id: 'customs', label: 'Clearance Portal', icon: ShieldCheck },
     { id: 'cas', label: 'Chemical Ledger', icon: Database },
-    { id: 'procurement', label: 'Supply Network', icon: Truck }
+    { id: 'erp', label: 'ERP Viewer', icon: Building2 },
+    { id: 'procurement', label: 'Supply Network', icon: Truck },
   ];
 
   if (!isAuthenticated) {
@@ -438,6 +444,9 @@ function PageRouter({ page }: { page: Page }) {
     case 'customs': return <CustomsPortal />;
     case 'cas': return <CASRegistry />;
     case 'procurement': return <ProcurementHub />;
+    case 'batch': return <BatchProcessor />;
+    case 'exceptions': return <ExceptionWorkflow />;
+    case 'erp': return <ERPPanel />;
     default: return <DashboardHome />;
   }
 }

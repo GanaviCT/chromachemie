@@ -1,14 +1,46 @@
-import React, { useState } from 'react';
-import { ShieldCheck, ClipboardList, CheckCircle2, AlertCircle, Search, Info, Package, FileCheck, FileX, Truck, Send, Loader2 } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { ShieldCheck, ClipboardList, CheckCircle2, AlertCircle, Search, Info, Package, FileCheck, FileX, Truck, Send, Loader2, Bell, BellOff, Plus, RefreshCw } from 'lucide-react';
 import { cn } from '../utils';
 import axios from 'axios';
 
-const API_BASE = 'http://localhost:8000/api';
+import { API_BASE_URL } from '../api';
 
 export function CustomsPortal() {
   const [selectedCategory, setSelectedCategory] = useState('Reference Standard');
   const [notifying, setNotifying] = useState(false);
   const [notified, setNotified] = useState(false);
+  const [chaChanges, setChaChanges] = useState<any[]>([]);
+  const [loadingCha, setLoadingCha] = useState(false);
+  const [showAddAlert, setShowAddAlert] = useState(false);
+  const [newAlert, setNewAlert] = useState({ product_category: 'Reference Standard', change_description: '', changed_by: 'CHA: Anil Deshmukh' });
+  const [addingAlert, setAddingAlert] = useState(false);
+
+  const fetchChaChanges = async () => {
+    setLoadingCha(true);
+    try {
+      const res = await axios.get('http://localhost:8000/api/cha-changes');
+      setChaChanges(res.data);
+    } catch { }
+    finally { setLoadingCha(false); }
+  };
+
+  useEffect(() => { fetchChaChanges(); }, []);
+
+  const handleAcknowledge = async (id: number) => {
+    await axios.patch(`http://localhost:8000/api/cha-changes/${id}/acknowledge`);
+    fetchChaChanges();
+  };
+
+  const handleAddAlert = async () => {
+    if (!newAlert.change_description.trim()) return;
+    setAddingAlert(true);
+    try {
+      await axios.post('http://localhost:8000/api/cha-changes', newAlert);
+      setNewAlert({ product_category: 'Reference Standard', change_description: '', changed_by: 'CHA: Anil Deshmukh' });
+      setShowAddAlert(false);
+      fetchChaChanges();
+    } catch { } finally { setAddingAlert(false); }
+  };
 
   const categories = [
     { name: 'Reference Standard', icon: Package, status: 'Standard' },
@@ -27,7 +59,7 @@ export function CustomsPortal() {
   const handleNotifyAgent = async () => {
     setNotifying(true);
     try {
-      await axios.post(`${API_BASE}/notify-agent`, {
+      await axios.post(`${API_BASE_URL}/notify-agent`, {
         agent_name: "Mr. Anil Deshmukh",
         subject: `Urgent: ${selectedCategory} Documentation Review`,
         message: `Automated alert for ${selectedCategory} clearance processing.`
@@ -186,6 +218,121 @@ export function CustomsPortal() {
               </div>
             </div>
           </div>
+        </div>
+      </div>
+
+      {/* CHA Change Management — BR-CC-15 */}
+      <div className="modern-card rounded-2xl overflow-hidden">
+        <div className="p-6 border-b border-border/50 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <Bell size={18} className={chaChanges.some(c => !c.acknowledged) ? "text-amber-500 animate-pulse" : "text-muted-foreground"} />
+            <div>
+              <h3 className="font-bold text-base tracking-tight">CHA Requirement Change Log</h3>
+              <p className="text-[10px] text-muted-foreground opacity-60 uppercase tracking-widest mt-0.5">BR-CC-15 — CBEC Update Tracking</p>
+            </div>
+            {chaChanges.some(c => !c.acknowledged) && (
+              <span className="px-2 py-0.5 bg-amber-500 text-white rounded-full text-[9px] font-bold">
+                {chaChanges.filter(c => !c.acknowledged).length} NEW
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-2">
+            <button onClick={fetchChaChanges} className="p-2 text-muted-foreground hover:text-primary transition-colors">
+              {loadingCha ? <Loader2 size={16} className="animate-spin" /> : <RefreshCw size={16} />}
+            </button>
+            <button onClick={() => setShowAddAlert(!showAddAlert)}
+              className="flex items-center gap-2 px-4 py-2 bg-primary text-white rounded-lg text-[10px] font-bold uppercase tracking-wider hover:opacity-90 transition-opacity">
+              <Plus size={14} /> Add Alert
+            </button>
+          </div>
+        </div>
+
+        {showAddAlert && (
+          <div className="p-6 border-b border-border/50 bg-muted/5">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div className="space-y-1.5">
+                <label className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground opacity-60">Product Category</label>
+                <select value={newAlert.product_category}
+                  onChange={e => setNewAlert(prev => ({ ...prev, product_category: e.target.value }))}
+                  className="w-full p-3 bg-muted/20 border border-border/50 rounded-xl text-xs font-medium text-foreground outline-none focus:border-primary/30">
+                  <option>Reference Standard</option>
+                  <option>Controlled Substance</option>
+                  <option>Dangerous Good</option>
+                  <option>Cold Chain</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground opacity-60">Changed By</label>
+                <input value={newAlert.changed_by}
+                  onChange={e => setNewAlert(prev => ({ ...prev, changed_by: e.target.value }))}
+                  className="w-full p-3 bg-muted/20 border border-border/50 rounded-xl text-xs font-medium text-foreground outline-none focus:border-primary/30 placeholder:text-muted-foreground"
+                  placeholder="CHA agent name..."
+                />
+              </div>
+              <div className="space-y-1.5 md:col-span-3">
+                <label className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground opacity-60">Change Description</label>
+                <textarea value={newAlert.change_description}
+                  onChange={e => setNewAlert(prev => ({ ...prev, change_description: e.target.value }))}
+                  placeholder="Describe the regulatory change (e.g. CBEC Circular reference, updated document requirements)..."
+                  className="w-full h-20 p-3 bg-muted/20 border border-border/50 rounded-xl text-xs font-medium text-foreground outline-none focus:border-primary/30 resize-none placeholder:text-muted-foreground"
+                />
+              </div>
+              <div className="md:col-span-3 flex justify-end">
+                <button onClick={handleAddAlert} disabled={addingAlert || !newAlert.change_description.trim()}
+                  className="px-6 py-2.5 bg-amber-500 text-white rounded-xl font-bold text-xs uppercase tracking-widest flex items-center gap-2 hover:bg-amber-600 transition-colors disabled:opacity-40">
+                  {addingAlert ? <Loader2 size={13} className="animate-spin" /> : <Bell size={13} />}
+                  Post CHA Alert
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="divide-y divide-border/50">
+          {chaChanges.length === 0 && !loadingCha && (
+            <div className="p-16 text-center opacity-40">
+              <BellOff size={32} className="mx-auto mb-3" />
+              <p className="font-bold uppercase tracking-widest text-xs">No CHA change alerts</p>
+            </div>
+          )}
+          {chaChanges.map(change => (
+            <div key={change.id} className={cn(
+              "p-5 flex gap-4 transition-colors",
+              change.acknowledged ? "opacity-50 bg-muted/5" : "bg-amber-500/[0.02] hover:bg-amber-500/5"
+            )}>
+              <div className={cn("w-10 h-10 rounded-xl flex items-center justify-center border flex-shrink-0 mt-0.5",
+                change.acknowledged ? "bg-muted/20 border-border/30 text-muted-foreground" : "bg-amber-500/10 border-amber-500/20 text-amber-500"
+              )}>
+                {change.acknowledged ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 mb-1">
+                      <span className="px-2 py-0.5 bg-primary/10 text-primary border border-primary/20 rounded text-[8px] font-bold uppercase tracking-wider">
+                        {change.product_category}
+                      </span>
+                      {!change.acknowledged && (
+                        <span className="px-2 py-0.5 bg-amber-500/10 text-amber-600 border border-amber-500/20 rounded text-[8px] font-bold uppercase tracking-wider">
+                          ACTION REQUIRED
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm font-medium text-foreground leading-relaxed">{change.change_description}</p>
+                    <p className="text-[10px] text-muted-foreground opacity-60 mt-1.5">
+                      {change.changed_by} · {new Date(change.created_at).toLocaleString('en-IN')}
+                    </p>
+                  </div>
+                  {!change.acknowledged && (
+                    <button onClick={() => handleAcknowledge(change.id)}
+                      className="flex-shrink-0 px-3 py-1.5 bg-emerald-500 text-white rounded-lg text-[9px] font-bold uppercase tracking-widest hover:bg-emerald-600 transition-colors flex items-center gap-1.5">
+                      <CheckCircle2 size={11} /> Acknowledge
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
         </div>
       </div>
     </div>

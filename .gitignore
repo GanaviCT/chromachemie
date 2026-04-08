@@ -7,3 +7,5 @@ build/
 poc_database.db
 *.log
 .DS_Store
+venv/
+.DS_Store

@@ -1,5 +1,5 @@
 from .database import engine, SessionLocal, Base
-from .models import CASLibrary, CustomsChecklist, Vendor
+from .models import CASLibrary, CustomsChecklist, Vendor, ExceptionTicket, CHAChangeLog, BatchJob
 from ..utils.erp_mock import PRODUCT_MASTER, CUSTOMER_MASTER
 import json
 
@@ -34,6 +34,30 @@ def init_db():
             Vendor(name="LGC Standards", category="Reference Standards", score=94),
         ]
         db.add_all(vendors)
+
+    db.commit()
+
+    # Seed CHA Change Log with sample alerts
+    if not db.query(CHAChangeLog).first():
+        cha_logs = [
+            CHAChangeLog(
+                product_category="Controlled Substance",
+                change_description="CBEC Circular 14/2026: Narcotic Permit now requires digital signature from NDPS authority in addition to physical copy.",
+                old_requirements=["COO", "COA", "MSDS", "Narcotic Permit"],
+                new_requirements=["COO", "COA", "MSDS", "Narcotic Permit", "NDPS Digital Clearance"],
+                changed_by="CHA: Anil Deshmukh",
+                acknowledged=False,
+            ),
+            CHAChangeLog(
+                product_category="Dangerous Good",
+                change_description="IMDG 41st Amendment: Updated segregation code for flammable liquids. IMDG/IATA Certificate must reference 2026 edition.",
+                old_requirements=["COO", "COA", "MSDS", "DG Certificate"],
+                new_requirements=["COO", "COA", "MSDS", "DG Certificate (2026 Ed)", "Segregation Declaration"],
+                changed_by="CHA: Anil Deshmukh",
+                acknowledged=True,
+            ),
+        ]
+        db.add_all(cha_logs)
 
     db.commit()
     db.close()
